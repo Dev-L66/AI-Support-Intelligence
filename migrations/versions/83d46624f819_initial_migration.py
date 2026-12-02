@@ -26,6 +26,10 @@ def upgrade() -> None:
                     sa.Column("description", sa.Text(), nullable=False),
                     sa.Column("customer_email", sa.String(length=255), nullable=False),
                     sa.Column("status", sa.String(length=10),  nullable=False),
+                    sa.CheckConstraint(
+                    "status IN ('open', 'in_progress', 'resolved')",
+                    name="check_ticket_status"
+                    ),
                     sa.PrimaryKeyConstraint("id"))
     
 

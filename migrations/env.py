@@ -1,3 +1,25 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+
+
+ALEMBIC_ENV = os.getenv("ALEMBIC_ENV", "development")
+
+if ALEMBIC_ENV == "test":
+    load_dotenv(BASE_DIR / ".env.test", override=True)
+elif ALEMBIC_ENV == "development":
+     load_dotenv(BASE_DIR / ".env", override=True)
+else:
+    raise RuntimeError("Invalid ALEMBIC_ENV")
+
+
+
+
+
+from backend.config.database import Base, DATABASE_URL
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -5,8 +27,9 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from backend.config.database import Base, DATABASE_URL
+
 from backend.models.tickets_model import Ticket
+from backend.models.users_model import User
 
 
 # this is the Alembic Config object, which provides

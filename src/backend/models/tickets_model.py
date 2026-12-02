@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text
+from sqlalchemy import Column, Integer, String, Text, CheckConstraint
 from backend.config.database import Base
 
 
@@ -9,3 +9,9 @@ class Ticket(Base):
     customer_email = Column(String(255), nullable=False) 
     description = Column(Text, nullable=False)
     status = Column(String(20), default="open", nullable=False)
+    __table_args__ = (
+    CheckConstraint(
+        "status IN ('open', 'in_progress', 'resolved')",
+        name="check_ticket_status"
+    ),
+)

@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, Boolean, CheckConstraint
 from backend.config.database import Base
+from sqlalchemy.orm import relationship
 
 
 class User(Base):
@@ -15,3 +16,5 @@ class User(Base):
         ),
     )
     is_verified = Column(Boolean, default=False, nullable=False)
+
+    verification_tokens = relationship("EmailVerificationToken", back_populates = "user")

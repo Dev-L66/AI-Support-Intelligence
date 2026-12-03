@@ -30,6 +30,7 @@ from alembic import context
 
 from backend.models.tickets_model import Ticket
 from backend.models.users_model import User
+from backend.models.email_model import EmailVerificationToken
 
 
 # this is the Alembic Config object, which provides

@@ -3,7 +3,10 @@ from backend.schemas.tickets_schema import CreateTicket, UpdateTicket, TicketRes
 from sqlalchemy.orm import Session
 from backend.config.database import get_db
 from backend.models.tickets_model import Ticket
+from backend.models.users_model import User
 from typing import List
+from backend.utils.protected_routes import get_current_user
+
 
 
 
@@ -13,9 +16,9 @@ router = APIRouter()
 
 
 @router.post("/tickets", response_model = TicketResponse)
-def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db)):
+def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
   
-    new_ticket = Ticket(**ticket.model_dump())
+    new_ticket = Ticket(**ticket.model_dump(), user_id=current_user.id)
     db.add(new_ticket)
     db.commit()
     db.refresh(new_ticket)
@@ -23,16 +26,20 @@ def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db)):
 
 
 
-
 @router.get("/tickets", response_model=List[TicketResponse])
-def get_tickets(skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
-    return db.query(Ticket).order_by(Ticket.id).offset(skip).limit(limit).all()
+def get_tickets(skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    query = db.query(Ticket)
+
+    if current_user.role == "customer":
+        query = query.filter(Ticket.user_id == current_user.id)
+    
+    return query.order_by(Ticket.id).offset(skip).limit(limit).all()
     
 
 
 
 @router.get("/tickets/{ticket_id}", response_model = TicketResponse)
-def get_ticket(ticket_id: int, db:Session = Depends(get_db)):
+def get_ticket(ticket_id: int, db:Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
       
@@ -44,7 +51,7 @@ def get_ticket(ticket_id: int, db:Session = Depends(get_db)):
 
      
 @router.patch("/tickets/{ticket_id}", response_model = TicketResponse)
-def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(get_db) ):
+def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(get_db), current_user: User = Depends(get_current_user) ):
 
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
 
@@ -68,7 +75,7 @@ def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(g
 
 
 @router.delete("/tickets/{ticket_id}")
-def delete_ticket(ticket_id: int, db:Session =Depends(get_db)):
+def delete_ticket(ticket_id: int, db:Session =Depends(get_db), current_user: User = Depends(get_current_user)):
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
 
     if not ticket:

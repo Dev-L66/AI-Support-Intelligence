@@ -2,13 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from backend.config.database import get_db
-from backend.schemas.auth_schema import RegisterRequest, UserResponse
+from backend.schemas.auth_schema import RegisterRequest, UserResponse, LoginRequest
+from backend.schemas.email_schema import EmailSchema
 from backend.models.users_model import User
-from backend.core.security import hash_password 
+from backend.core.security import hash_password, verify_password
 from backend.core.verification_token import generate_verification_token, hash_verification_token, get_token_expiry
 from backend.models.email_model import EmailVerificationToken
 from datetime import datetime,timezone
 from backend.utils.mail import send_mail
+from backend.utils.jwt_util import create_access_token
+from backend.schemas.access_token_schema import TokenResponse
+from fastapi.security import OAuth2PasswordRequestForm
 
 router = APIRouter()
 
@@ -51,8 +55,66 @@ def verify_email(token: str, db: Session = Depends(get_db)):
     if db_token.used_at is not None:
        raise HTTPException(status_code=400, detail="Verification token already used.")
        
-    db_token.user.is_verfied = True
+    db_token.user.is_verified = True
     db_token.used_at = datetime.now(timezone.utc)
 
     db.commit()
-        
+
+
+@router.post("/auth/resend-verification")
+async def resend_verification(email, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == email).first()
+    print(user)
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    if user.is_verified:
+        raise HTTPException(status_code=400, detail="User already verified.")
+
+    old_tokens = db.query(EmailVerificationToken).filter(EmailVerificationToken.user_id == user.id, EmailVerificationToken.used_at.is_(None)).all()
+
+    for old_token in old_tokens:
+        old_token.used_at = datetime.now(timezone.utc)
+
+    new_token = generate_verification_token()
+    new_hashed_token = hash_verification_token(new_token)
+
+    new_verification_token = EmailVerificationToken(
+        user_id=user.id, 
+        token_hash =new_hashed_token,
+        created_at=datetime.now(timezone.utc),
+        expires_at=get_token_expiry(),
+        used_at=None
+    )
+
+    db.add(new_verification_token)
+    db.commit()
+    await send_mail(email, new_token)
+    return {"message": "Verification email sent."}
+
+@router.post("/auth/login",  response_model=TokenResponse)
+def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session= Depends(get_db)):
+    user = db.query(User).filter(User.email == form_data.username).first()
+
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized. Incorrect password or email.")
+    
+    verify_pass = verify_password(form_data.password, user.hashed_password)
+
+    if not verify_pass:
+        raise HTTPException(status_code=401, detail="Unauthorized. Incorrect password or email.")
+    
+    if not user.is_verified:
+        raise HTTPException(status_code=400, detail="Verify your email first.")
+       
+
+    access_token = create_access_token(user.id)
+
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+
+
+
+    

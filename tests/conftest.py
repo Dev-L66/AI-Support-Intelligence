@@ -20,6 +20,10 @@ import os
 from alembic import command
 from alembic.config import Config
 
+from backend.models.users_model import User
+from backend.core.security import hash_password
+from backend.utils.jwt_util import create_access_token
+
 @pytest.fixture(scope="session", autouse=True)
 def prepare_test_database():
     database_name = engine.url.database
@@ -68,3 +72,21 @@ def client(db_session):
         yield test_client
 
     app.dependency_overrides.clear()
+
+@pytest.fixture()
+def authenticated_client(client, db_session):
+    user = User(
+        email="sdkd@gmail.com",
+        hashed_password = hash_password("hello123"),
+        is_verified = True
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    access_token = create_access_token(user.id)
+
+    client.headers.update({"Authorization":f"Bearer {access_token}"})
+
+    return client

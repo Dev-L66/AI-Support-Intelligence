@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from starlette.responses import JSONResponse
 from fastapi_mail import FastMail, MessageSchema, MessageType
 from backend.schemas.email_schema import EmailSchema
@@ -9,7 +9,7 @@ load_dotenv()
 
 async def send_mail(email: EmailSchema, token: str):
     try:
-        verification_url = f"http://localhost:8000/auth/verify-email?token={token}"
+        verification_url = f"http://localhost:8000/auth/verify-email{token}"
         html = f"""
         <html>
         <body>

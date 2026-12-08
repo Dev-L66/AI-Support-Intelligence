@@ -18,3 +18,4 @@ class User(Base):
     is_verified = Column(Boolean, default=False, nullable=False)
 
     verification_tokens = relationship("EmailVerificationToken", back_populates = "user")
+    tickets = relationship("Ticket", back_populates="user")

@@ -41,10 +41,16 @@ def get_tickets(skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)
 @router.get("/tickets/{ticket_id}", response_model = TicketResponse)
 def get_ticket(ticket_id: int, db:Session = Depends(get_db), current_user: User = Depends(get_current_user)):
 
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id)
+
+    if current_user.role == "customer":
+        ticket = ticket.filter(Ticket.user_id == current_user.id)
+
+    ticket = ticket.first()
       
     if not ticket:
            raise HTTPException(status_code =404, detail="Ticket not found.")
+    
     return ticket
    
        
@@ -53,17 +59,23 @@ def get_ticket(ticket_id: int, db:Session = Depends(get_db), current_user: User 
 @router.patch("/tickets/{ticket_id}", response_model = TicketResponse)
 def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(get_db), current_user: User = Depends(get_current_user) ):
 
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id)
+
+    if current_user.role == "customer":
+       ticket = ticket.filter(Ticket.user_id == current_user.id)
+
+    ticket = ticket.first()
 
     if not ticket: 
         raise HTTPException(status_code = 404, detail = "Tickect not found.")
+    
 
     updates = payload.model_dump(exclude_unset=True)
 
     if not updates:
         raise HTTPException(status_code=400, detail="No details for update provided.")
     
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in updates.items():
         if value is None:
             raise HTTPException(status_code=422, detail=f"{key} cannot be null.")
         setattr(ticket, key, value)
@@ -76,7 +88,12 @@ def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(g
 
 @router.delete("/tickets/{ticket_id}")
 def delete_ticket(ticket_id: int, db:Session =Depends(get_db), current_user: User = Depends(get_current_user)):
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id)
+
+    if current_user.role == "customer":
+        ticket = ticket.filter(Ticket.user_id == current_user.id)
+
+    ticket = ticket.first()
 
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found.")

@@ -342,4 +342,232 @@ def test_customer_can_only_see_own_tickets(authenticated_client, db_session):
 
     assert response.status_code == 200
 
+    data = response.json()
 
+    assert len(data) == 1
+    assert data[0]["id"] == ticket1.id
+    assert data[0]["user_id"] == user1.id
+
+def test_customer_cannot_access_another_customers_ticket(authenticated_client, db_session):
+    user1 = User (
+                       email = "devl0@yahoo.com",
+                       hashed_password = hash_password("hello123"),
+                       is_verified = True,
+                       role="customer"
+               )
+    
+    user2 = User (
+                           email = "abc@yahoo.com",
+                           hashed_password = hash_password("hello123"),
+                           is_verified = True,
+                           role="customer"
+                   )
+        
+    db_session.add_all([user1, user2])
+    db_session.commit()
+    db_session.refresh(user1)
+    db_session.refresh(user2)
+    
+    ticket1 = Ticket(
+            user_id = user2.id,
+            subject = "Laptop screen broken.",
+            customer_email="abc@yahoo.com",
+            description = "Laptop screen broken.",
+            status = "open"
+    
+        )
+    
+    
+    db_session.add(ticket1)
+    db_session.commit()
+    db_session.refresh(ticket1)
+    
+    
+    access_token = create_access_token(user1.id)
+    
+    authenticated_client.headers.update({
+        "Authorization": f"Bearer {access_token}"
+    })
+    
+    response = authenticated_client.get(f"/tickets/{ticket1.id}")
+
+    print(response)
+    
+    assert response.status_code == 404
+
+def test_customer_cannot_update_another_customers_ticket(authenticated_client, db_session):
+    user1 = User (
+                           email = "devl0@yahoo.com",
+                           hashed_password = hash_password("hello123"),
+                           is_verified = True,
+                           role="customer"
+                   )
+        
+    user2 = User (
+                               email = "abc@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+            
+    db_session.add_all([user1, user2])
+    db_session.commit()
+    db_session.refresh(user1)
+    db_session.refresh(user2)
+        
+    ticket1 = Ticket(
+                user_id = user2.id,
+                subject = "Laptop screen broken.",
+                customer_email="abc@yahoo.com",
+                description = "Laptop screen broken.",
+                status = "open"
+        
+            )
+        
+        
+    db_session.add(ticket1)
+    db_session.commit()
+    db_session.refresh(ticket1)
+        
+        
+    access_token = create_access_token(user1.id)
+    authenticated_client.headers.update({
+            "Authorization": f"Bearer {access_token}"
+        })
+        
+    response = authenticated_client.patch(f"/tickets/{ticket1.id}",json={"subject": "Mobile broken."} )
+    
+        
+    assert response.status_code == 404
+
+    assert ticket1.subject == "Laptop screen broken."
+
+def test_customer_can_update_own_ticket(authenticated_client, db_session):
+      
+    user = User (
+                               email = "abc@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+            
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+        
+    ticket = Ticket(
+                user_id = user.id,
+                subject = "Laptop screen broken.",
+                customer_email="abc@yahoo.com",
+                description = "Laptop screen broken.",
+                status = "open"
+        
+            )
+        
+        
+    db_session.add(ticket)
+    db_session.commit()
+    db_session.refresh(ticket)
+        
+        
+    access_token = create_access_token(user.id)
+    authenticated_client.headers.update({
+            "Authorization": f"Bearer {access_token}"
+        })
+        
+    response = authenticated_client.patch(f"/tickets/{ticket.id}",json={"subject": "Mobile broken."} )
+    
+        
+    assert response.status_code == 200
+
+    assert ticket.subject == "Mobile broken."
+
+def test_customer_cannot_delete_another_customers_ticket(authenticated_client, db_session):
+    user1 = User (
+                           email = "devl0@yahoo.com",
+                           hashed_password = hash_password("hello123"),
+                           is_verified = True,
+                           role="customer"
+                   )
+        
+    user2 = User (
+                               email = "abc@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+            
+    db_session.add_all([user1, user2])
+    db_session.commit()
+    db_session.refresh(user1)
+    db_session.refresh(user2)
+        
+    ticket1 = Ticket(
+                user_id = user2.id,
+                subject = "Laptop screen broken.",
+                customer_email="abc@yahoo.com",
+                description = "Laptop screen broken.",
+                status = "open"
+        
+            )
+        
+        
+    db_session.add(ticket1)
+    db_session.commit()
+    db_session.refresh(ticket1)
+        
+        
+    access_token = create_access_token(user1.id)
+    authenticated_client.headers.update({
+            "Authorization": f"Bearer {access_token}"
+        })
+        
+    response = authenticated_client.delete(f"/tickets/{ticket1.id}")
+        
+    assert response.status_code == 404
+    db_session.refresh(ticket1)
+    assert ticket1.id is not None
+    assert ticket1.user_id == user2.id
+  
+def test_customer_can_delete_own_ticket(authenticated_client, db_session):     
+    user = User (
+                               email = "abc@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+            
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+        
+    ticket = Ticket(
+                user_id = user.id,
+                subject = "Laptop screen broken.",
+                customer_email="abc@yahoo.com",
+                description = "Laptop screen broken.",
+                status = "open"
+        
+            )
+        
+        
+    db_session.add(ticket)
+    db_session.commit()
+    db_session.refresh(ticket)
+        
+        
+    access_token = create_access_token(user.id)
+    authenticated_client.headers.update({
+            "Authorization": f"Bearer {access_token}"
+        })
+        
+    response = authenticated_client.delete(f"/tickets/{ticket.id}")
+        
+    assert response.status_code == 200
+
+    deleted_ticket = db_session.query(Ticket).filter(Ticket.id == ticket.id).first()
+
+    assert deleted_ticket is None
+    
+    

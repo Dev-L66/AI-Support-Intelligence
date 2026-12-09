@@ -20,7 +20,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
             detail="Invalid authentication credentials.",
             headers={"WWW-Authenticate": "Bearer"}
         )
-    if not user_id:
+    if user_id<=0:
             raise HTTPException(status_code=401,  detail="Invalid authentication credentials.",
             headers={"WWW-Authenticate": "Bearer"})
 

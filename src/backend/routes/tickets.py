@@ -1,4 +1,4 @@
-from fastapi import APIRouter, FastAPI, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query
 from backend.schemas.tickets_schema import CreateTicket, UpdateTicket, TicketResponse
 from sqlalchemy.orm import Session
 from backend.config.database import get_db
@@ -8,20 +8,20 @@ from typing import List
 from backend.utils.protected_routes import get_current_user
 
 
-
-
-app = FastAPI()
-
 router = APIRouter()
 
 
 @router.post("/tickets", response_model = TicketResponse)
 def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-  
     new_ticket = Ticket(**ticket.model_dump(), user_id=current_user.id)
+
+    if current_user.role == "customer" and new_ticket.customer_email != current_user.email:
+       raise HTTPException(status_code=403,detail="Customers can only create tickets using their own email.")
+
     db.add(new_ticket)
     db.commit()
     db.refresh(new_ticket)
+    
     return new_ticket
 
 
@@ -67,10 +67,13 @@ def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(g
     ticket = ticket.first()
 
     if not ticket: 
-        raise HTTPException(status_code = 404, detail = "Tickect not found.")
+        raise HTTPException(status_code = 404, detail = "Ticket not found.")
     
 
     updates = payload.model_dump(exclude_unset=True)
+
+    if current_user.role == "customer" and "status" in updates:
+       raise HTTPException(status_code = 403, detail = "You are not allowed to update the status of the ticket.")
 
     if not updates:
         raise HTTPException(status_code=400, detail="No details for update provided.")
@@ -89,6 +92,9 @@ def update_ticket(ticket_id: int, payload: UpdateTicket, db: Session = Depends(g
 @router.delete("/tickets/{ticket_id}")
 def delete_ticket(ticket_id: int, db:Session =Depends(get_db), current_user: User = Depends(get_current_user)):
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id)
+
+    if current_user.role == "agent":
+        raise HTTPException(status_code=403,detail="Agents are not allowed to delete tickets.")
 
     if current_user.role == "customer":
         ticket = ticket.filter(Ticket.user_id == current_user.id)

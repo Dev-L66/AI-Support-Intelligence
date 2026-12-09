@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.config.database import get_db
 from backend.schemas.auth_schema import RegisterRequest, UserResponse, LoginRequest
 from backend.schemas.email_schema import EmailSchema
+from pydantic import EmailStr
 from backend.models.users_model import User
 from backend.core.security import hash_password, verify_password
 from backend.core.verification_token import generate_verification_token, hash_verification_token, get_token_expiry
@@ -38,7 +39,11 @@ async def register_user(payload: RegisterRequest, db: Session = Depends(get_db))
         db.rollback()
         raise HTTPException(status_code = 409, detail = "Email already registered.")
     db.refresh(new_user)
-    await send_mail(new_user.email, token)
+    try:
+        await send_mail(new_user.email, token)
+    except Exception:
+        raise HTTPException(status_code=503,detail="Account created, but verification email could not be sent. Please request another verification email.")
+
     return new_user
 
 @router.post("/auth/verify-email/{token}")
@@ -59,13 +64,13 @@ def verify_email(token: str, db: Session = Depends(get_db)):
     db_token.used_at = datetime.now(timezone.utc)
 
     db.commit()
+    return {"message": "Email verified successfully."}
 
 
 @router.post("/auth/resend-verification")
-async def resend_verification(email, db: Session = Depends(get_db)):
+async def resend_verification(email:EmailStr, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == email).first()
-    print(user)
-
+    
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
 
@@ -89,8 +94,15 @@ async def resend_verification(email, db: Session = Depends(get_db)):
     )
 
     db.add(new_verification_token)
-    db.commit()
-    await send_mail(email, new_token)
+    
+    try:
+        db.flush()
+        await send_mail(email, new_token)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Unable to complete verification email request.")
+    
     return {"message": "Verification email sent."}
 
 @router.post("/auth/login",  response_model=TokenResponse)

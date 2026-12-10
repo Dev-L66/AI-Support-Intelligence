@@ -1,0 +1,14 @@
+from enum import Enum
+from pydantic import BaseModel, ConfigDict
+
+
+class TicketCategory(str, Enum):
+    COMPLAINT = "complaint",
+    REQUEST = "request",
+    BILLING_ISSUE = "billing_issue",
+    TECHNICAL_PROBLEM = "technical_problem"
+
+
+class TicketClassificationResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: TicketCategory

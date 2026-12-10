@@ -11,11 +11,16 @@ class Ticket(Base):
     customer_email = Column(String(255), nullable=False) 
     description = Column(Text, nullable=False)
     status = Column(String(20), default="open", nullable=False)
+    category = Column(String(30), nullable=True)
     __table_args__ = (
     CheckConstraint(
         "status IN ('open', 'in_progress', 'resolved')",
         name="check_ticket_status"
     ),
+     CheckConstraint(
+            "category IS NULL OR category IN ('complaint', 'request', 'billing_issue', 'technical_problem')",
+            name="check_ticket_category"
+        )
 )
 
     user = relationship("User", back_populates="tickets")

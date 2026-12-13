@@ -3,9 +3,9 @@ from pydantic import BaseModel, ConfigDict
 
 
 class TicketCategory(str, Enum):
-    COMPLAINT = "complaint",
-    REQUEST = "request",
-    BILLING_ISSUE = "billing_issue",
+    COMPLAINT = "complaint"
+    REQUEST = "request"
+    BILLING_ISSUE = "billing_issue"
     TECHNICAL_PROBLEM = "technical_problem"
 
 

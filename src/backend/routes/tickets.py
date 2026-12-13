@@ -6,8 +6,10 @@ from backend.models.tickets_model import Ticket
 from backend.models.users_model import User
 from typing import List
 from backend.utils.protected_routes import get_current_user
+from backend.services.ticket_classifier import classify_ticket
+import logging
 
-
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -17,7 +19,13 @@ def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db), current_
 
     if current_user.role == "customer" and new_ticket.customer_email != current_user.email:
        raise HTTPException(status_code=403,detail="Customers can only create tickets using their own email.")
-
+    try:
+       classification = classify_ticket(new_ticket.subject, new_ticket.description)
+       new_ticket.category = classification.category.value
+        
+    except Exception:
+        logger.exception("Ticket classification failed.")
+       
     db.add(new_ticket)
     db.commit()
     db.refresh(new_ticket)

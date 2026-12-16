@@ -339,6 +339,5 @@ def test_create_ticket_with_invalid_filter_category(authenticated_client,db_sess
     assert response.status_code == 422
     data = response.json()
 
-    
 
     

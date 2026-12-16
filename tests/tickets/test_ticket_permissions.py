@@ -359,4 +359,63 @@ def test_customer_create_ticket_with_another_users_email(authenticated_client, d
     assert data["detail"] == "Customers can only create tickets using their own email."
     assert db_session.query(Ticket).count() == 0
     
-      
+def test_customer_cannot_access_another_customers_ticket_using_filter(authenticated_client, db_session):
+    user1 = User (
+                       email = "devl0@yahoo.com",
+                       hashed_password = hash_password("hello123"),
+                       is_verified = True,
+                       role="customer"
+               )
+    
+    user2 = User (
+                           email = "abc@yahoo.com",
+                           hashed_password = hash_password("hello123"),
+                           is_verified = True,
+                           role="customer"
+                   )
+        
+    db_session.add_all([user1, user2])
+    db_session.commit()
+    db_session.refresh(user1)
+    db_session.refresh(user2)
+    
+    ticket1 = Ticket(
+            user_id = user1.id,
+            subject = "Laptop screen broken.",
+            customer_email="abc@yahoo.com",
+            description = "Laptop screen broken.",
+            status = "open",
+            category = "technical_problem"
+    
+        )
+
+    ticket2 = Ticket(
+                user_id = user2.id,
+                subject = "Laptop screen broken.",
+                customer_email="devl0@yahoo.com",
+                description = "Laptop screen broken.",
+                status = "open",
+                category = "technical_problem"
+        
+            )
+    
+    
+    db_session.add_all([ticket1, ticket2])
+    db_session.commit()
+    db_session.refresh(ticket1)
+    db_session.refresh(ticket2)
+    
+    
+    access_token = create_access_token(user1.id)
+    
+    authenticated_client.headers.update({
+        "Authorization": f"Bearer {access_token}"
+    })
+    
+    response = authenticated_client.get(f"/tickets?category=technical_problem")
+
+    
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["user_id"] == user1.id
+    

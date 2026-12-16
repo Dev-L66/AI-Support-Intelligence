@@ -6,7 +6,7 @@ from backend.models.tickets_model import Ticket
 from backend.models.users_model import User
 from typing import List
 from backend.utils.protected_routes import get_current_user
-from backend.services.ticket_classifier import classify_ticket
+from backend.services.ticket_classifier import classify_ticket, TicketCategory
 import logging
 
 logger = logging.getLogger(__name__)
@@ -35,12 +35,15 @@ def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db), current_
 
 
 @router.get("/tickets", response_model=List[TicketResponse])
-def get_tickets(skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_tickets(skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),category: TicketCategory | None = Query(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     query = db.query(Ticket)
 
     if current_user.role == "customer":
         query = query.filter(Ticket.user_id == current_user.id)
-    
+
+    if category is not None:
+        query = query.filter(Ticket.category == category.value)
+
     return query.order_by(Ticket.id).offset(skip).limit(limit).all()
     
 

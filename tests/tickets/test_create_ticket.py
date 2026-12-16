@@ -2,7 +2,8 @@ from backend.models.users_model import User
 from backend.models.tickets_model import Ticket
 from backend.core.security import hash_password
 from backend.utils.jwt_util import create_access_token
-
+from backend.services.ticket_classifier import TicketCategory,  TicketClassificationResult
+from unittest.mock import MagicMock, patch
 
 
 
@@ -23,8 +24,10 @@ def test_customer_create_ticket(authenticated_client, db_session):
     authenticated_client.headers.update({
                  "Authorization": f"Bearer {access_token}"
              })
-         
-    response = authenticated_client.post("/tickets", json={
+
+    mock_result = TicketClassificationResult(category= TicketCategory.TECHNICAL_PROBLEM)
+    with patch("backend.routes.tickets.classify_ticket", return_value = mock_result) as mock_classifier:
+        response = authenticated_client.post("/tickets", json={
         "subject": "Laptop's broken.",
         "description": "Motherboard not working.",
         "customer_email": "xyz@gmail.com"
@@ -34,6 +37,10 @@ def test_customer_create_ticket(authenticated_client, db_session):
 
     ticket_data = response.json()
 
+    assert ticket_data["category"] == "technical_problem"
+
+    mock_classifier.assert_called_once()
+
     saved_ticket = db_session.query(Ticket).filter(Ticket.id == ticket_data["id"]).first()
 
     assert saved_ticket is not None
@@ -41,6 +48,9 @@ def test_customer_create_ticket(authenticated_client, db_session):
     assert saved_ticket.subject == "Laptop's broken."
 
     assert saved_ticket.user_id == user1.id
+
+    assert saved_ticket.category == "technical_problem"
+
 
 def test_create_ticket_invalid_email(authenticated_client, db_session):
 
@@ -169,3 +179,166 @@ def test_agent_create_ticket(authenticated_client, db_session):
     assert ticket_data["user_id"] == user1.id
 
     assert saved_ticket.user_id == user1.id
+
+def test_create_ticket_filter_category(authenticated_client,db_session):
+
+    user = User (
+                               email = "devl0@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    
+    ticket1 = Ticket(
+                    user_id = user.id,
+                    subject = "Laptop screen broken.",
+                    customer_email="devl0@yahoo.com",
+                    description = "Laptop screen broken.",
+                    status = "open",
+                    category="technical_problem"
+            
+                )
+    ticket2 = Ticket(
+                        user_id = user.id,
+                        subject = "Bill not getting paid.",
+                        customer_email="devl0@yahoo.com",
+                        description = "Bill pending.",
+                        status = "open",
+                        category="billing_issue"
+                
+                    )
+            
+            
+    db_session.add_all([ticket1, ticket2])
+    db_session.commit()
+    db_session.refresh(ticket1)
+    db_session.refresh(ticket2)
+            
+            
+    access_token = create_access_token(user.id)
+    authenticated_client.headers.update({
+                "Authorization": f"Bearer {access_token}"
+            })
+    response = authenticated_client.get(f"/tickets?category=technical_problem" )
+        
+            
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 1
+
+    assert data[0]["category"] == "technical_problem" 
+    assert data[0]["subject"] == "Laptop screen broken."
+
+def test_create_ticket_with_no_filter_category(authenticated_client,db_session):
+
+    user = User (
+                               email = "devl0@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    
+    ticket1 = Ticket(
+                    user_id = user.id,
+                    subject = "Laptop screen broken.",
+                    customer_email="devl0@yahoo.com",
+                    description = "Laptop screen broken.",
+                    status = "open",
+                    category="technical_problem"
+            
+                )
+    ticket2 = Ticket(
+                        user_id = user.id,
+                        subject = "Bill not getting paid.",
+                        customer_email="devl0@yahoo.com",
+                        description = "Bill pending.",
+                        status = "open",
+                        category="billing_issue"
+                
+                    )
+            
+            
+    db_session.add_all([ticket1, ticket2])
+    db_session.commit()
+    db_session.refresh(ticket1)
+    db_session.refresh(ticket2)
+            
+            
+    access_token = create_access_token(user.id)
+    authenticated_client.headers.update({
+                "Authorization": f"Bearer {access_token}"
+            })
+    response = authenticated_client.get(f"/tickets")
+        
+            
+    assert response.status_code == 200
+    data = response.json()
+
+    assert len(data) == 2
+
+    assert data[0]["category"] == "technical_problem" 
+    assert data[1]["category"] == "billing_issue"
+    assert data[0]["subject"] == "Laptop screen broken."
+    assert data[1]["subject"] == "Bill not getting paid."
+
+def test_create_ticket_with_invalid_filter_category(authenticated_client,db_session):
+
+    user = User (
+                               email = "devl0@yahoo.com",
+                               hashed_password = hash_password("hello123"),
+                               is_verified = True,
+                               role="customer"
+                       )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    
+    ticket1 = Ticket(
+                    user_id = user.id,
+                    subject = "Laptop screen broken.",
+                    customer_email="devl0@yahoo.com",
+                    description = "Laptop screen broken.",
+                    status = "open",
+                    category="technical_problem"
+            
+                )
+    ticket2 = Ticket(
+                        user_id = user.id,
+                        subject = "Bill not getting paid.",
+                        customer_email="devl0@yahoo.com",
+                        description = "Bill pending.",
+                        status = "open",
+                        category="billing_issue"
+                
+                    )
+            
+            
+    db_session.add_all([ticket1, ticket2])
+    db_session.commit()
+    db_session.refresh(ticket1)
+    db_session.refresh(ticket2)
+            
+            
+    access_token = create_access_token(user.id)
+    authenticated_client.headers.update({
+                "Authorization": f"Bearer {access_token}"
+            })
+    response = authenticated_client.get(f"/tickets?category=unknown_category")
+        
+            
+    assert response.status_code == 422
+    data = response.json()
+
+    
+
+    

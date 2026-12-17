@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 from pydantic import ValidationError
 import pytest
 from backend.services.ticket_classifier import classify_ticket
-from backend.config.groq_config import groq_client
+
 
 def test_ticket_classifier():
     mock_response = MagicMock()

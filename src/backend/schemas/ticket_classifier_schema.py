@@ -12,3 +12,14 @@ class TicketCategory(str, Enum):
 class TicketClassificationResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     category: TicketCategory
+
+
+class TicketPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    URGENT = "urgent"
+
+class TicketPriorityResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    priority: TicketPriority

@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional
 from enum import StrEnum
-from backend.schemas.ticket_classifier_schema import TicketCategory
+from backend.schemas.ticket_classifier_schema import TicketCategory, TicketPriority
 
 
 class TicketStatus(StrEnum):
@@ -18,6 +18,7 @@ class TicketResponse(BaseModel):
     customer_email : EmailStr
     status: TicketStatus
     category: TicketCategory | None = None 
+    priority: TicketPriority | None = None
 
 class CreateTicket(BaseModel):
     subject : str = Field(min_length=3, max_length=255)

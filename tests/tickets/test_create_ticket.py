@@ -3,7 +3,8 @@ from backend.models.tickets_model import Ticket
 from backend.core.security import hash_password
 from backend.utils.jwt_util import create_access_token
 from backend.services.ticket_classifier import TicketCategory,  TicketClassificationResult
-from unittest.mock import MagicMock, patch
+from backend.services.ticket_priority import TicketPriorityResult, TicketPriority
+from unittest.mock import patch
 
 
 
@@ -25,13 +26,23 @@ def test_customer_create_ticket(authenticated_client, db_session):
                  "Authorization": f"Bearer {access_token}"
              })
 
-    mock_result = TicketClassificationResult(category= TicketCategory.TECHNICAL_PROBLEM)
-    with patch("backend.routes.tickets.classify_ticket", return_value = mock_result) as mock_classifier:
+    mock_result1 = TicketClassificationResult(category= TicketCategory.TECHNICAL_PROBLEM)
+   
+    mock_result2 = TicketPriorityResult(priority= TicketPriority.HIGH)
+   
+    with patch("backend.routes.tickets.classify_ticket", return_value = mock_result1) as mock_classifier:
         response = authenticated_client.post("/tickets", json={
         "subject": "Laptop's broken.",
         "description": "Motherboard not working.",
         "customer_email": "xyz@gmail.com"
     })
+    
+    with patch("backend.routes.tickets.classify_ticket_priority", return_value =  mock_result2) as mock_classifier_priority:
+            response = authenticated_client.post("/tickets", json={
+            "subject": "Laptop's broken.",
+            "description": "Motherboard not working.",
+            "customer_email": "xyz@gmail.com"
+        })
 
     assert response.status_code == 200
 
@@ -39,7 +50,10 @@ def test_customer_create_ticket(authenticated_client, db_session):
 
     assert ticket_data["category"] == "technical_problem"
 
+    assert ticket_data["priority"] == "high"
+
     mock_classifier.assert_called_once()
+    mock_classifier_priority.assert_called_once()
 
     saved_ticket = db_session.query(Ticket).filter(Ticket.id == ticket_data["id"]).first()
 
@@ -51,6 +65,7 @@ def test_customer_create_ticket(authenticated_client, db_session):
 
     assert saved_ticket.category == "technical_problem"
 
+    assert saved_ticket.priority == "high"
 
 def test_create_ticket_invalid_email(authenticated_client, db_session):
 

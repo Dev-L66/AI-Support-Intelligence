@@ -12,15 +12,20 @@ class Ticket(Base):
     description = Column(Text, nullable=False)
     status = Column(String(20), default="open", nullable=False)
     category = Column(String(30), nullable=True)
+    priority = Column(String(10), nullable=True)
     __table_args__ = (
     CheckConstraint(
         "status IN ('open', 'in_progress', 'resolved')",
         name="check_ticket_status"
     ),
-     CheckConstraint(
+    CheckConstraint(
             "category IS NULL OR category IN ('complaint', 'request', 'billing_issue', 'technical_problem')",
             name="check_ticket_category"
-        )
+        ),
+    CheckConstraint(
+                    "priority IS NULL OR priority IN ('low', 'medium', 'high', 'urgent')",
+                    name="check_ticket_priority"
+                )
 )
 
     user = relationship("User", back_populates="tickets")

@@ -372,18 +372,10 @@ def test_customer_create_ticket_when_category_classification_fails(authenticated
                  "Authorization": f"Bearer {access_token}"
              })
 
-    mock_result1 = TicketClassificationResult(category= TicketCategory.TECHNICAL_PROBLEM)
-       
     mock_result2 = TicketPriorityResult(priority= TicketPriority.HIGH)
        
-    with patch("backend.routes.tickets.classify_ticket", return_value = mock_result1) as mock_classifier:
-            response = authenticated_client.post("/tickets", json={
-            "subject": "Laptop's broken.",
-            "description": "Motherboard not working.",
-            "customer_email": "xyz@gmail.com"
-        })
-        
-    with patch("backend.routes.tickets.classify_ticket_priority", return_value =  mock_result2) as mock_classifier_priority:
+    with patch("backend.routes.tickets.classify_ticket", side_effect=Exception("AI classification failed.")) as mock_classifier:
+            with patch("backend.routes.tickets.classify_ticket_priority", return_value =  mock_result2) as mock_classifier_priority:
                 response = authenticated_client.post("/tickets", json={
                 "subject": "Laptop's broken.",
                 "description": "Motherboard not working.",
@@ -394,7 +386,7 @@ def test_customer_create_ticket_when_category_classification_fails(authenticated
     
     ticket_data = response.json()
     
-    assert ticket_data["category"] == "technical_problem"
+    assert ticket_data["category"] is None
     
     assert ticket_data["priority"] == "high"
     
@@ -409,9 +401,60 @@ def test_customer_create_ticket_when_category_classification_fails(authenticated
     
     assert saved_ticket.user_id == user1.id
     
-    assert saved_ticket.category == "technical_problem"
+    assert saved_ticket.category is None
     
     assert saved_ticket.priority == "high"
+    
+def test_customer_create_ticket_when_priority_classification_fails(authenticated_client, db_session):
+
+    user1 = User (email = "xyz@gmail.com",
+                            hashed_password = hash_password("hello123"),
+                            is_verified = True,
+                            role="customer")
+    
+                                 
+    db_session.add(user1)
+    db_session.commit()
+    db_session.refresh(user1) 
+
+    access_token = create_access_token(user1.id)
+             
+    authenticated_client.headers.update({
+                 "Authorization": f"Bearer {access_token}"
+             })
+
+    mock_result2 = TicketClassificationResult(category= TicketCategory.TECHNICAL_PROBLEM)
+       
+    with patch("backend.routes.tickets.classify_ticket_priority", side_effect=Exception("AI classification failed.")) as mock_classifier_priority:
+            with patch("backend.routes.tickets.classify_ticket", return_value =  mock_result2) as mock_classifier:
+                response = authenticated_client.post("/tickets", json={
+                "subject": "Laptop's broken.",
+                "description": "Motherboard not working.",
+                "customer_email": "xyz@gmail.com"
+            })
+    
+    assert response.status_code == 200
+    
+    ticket_data = response.json()
+    
+    assert ticket_data["category"] == "technical_problem"
+    
+    assert ticket_data["priority"] is None
+    
+    mock_classifier.assert_called_once()
+    mock_classifier_priority.assert_called_once()
+    
+    saved_ticket = db_session.query(Ticket).filter(Ticket.id == ticket_data["id"]).first()
+    
+    assert saved_ticket is not None
+    
+    assert saved_ticket.subject == "Laptop's broken."
+    
+    assert saved_ticket.user_id == user1.id
+    
+    assert saved_ticket.category == "technical_problem"
+    
+    assert saved_ticket.priority is None
     
 
    

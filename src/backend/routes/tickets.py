@@ -7,7 +7,6 @@ from backend.models.users_model import User
 from typing import List
 from backend.utils.protected_routes import get_current_user
 from backend.services.ticket_classifier import classify_ticket, TicketCategory
-from backend.services.ticket_priority import classify_ticket_priority
 import logging
 
 logger = logging.getLogger(__name__)
@@ -23,17 +22,11 @@ def create_tickets(ticket: CreateTicket, db: Session = Depends(get_db), current_
     try:
        classification = classify_ticket(new_ticket.subject, new_ticket.description)
        new_ticket.category = classification.category.value
+       new_ticket.priority = classification.priority.value
         
     except Exception:
-        logger.exception("Ticket category classification failed.")
+        logger.exception("Ticket AI classification failed.")
 
-    try:
-           classification_priority = classify_ticket_priority(new_ticket.subject, new_ticket.description)
-           new_ticket.priority = classification_priority.priority.value
-            
-    except Exception:
-            logger.exception("Ticket classification of priority failed.")
-       
     db.add(new_ticket)
     db.commit()
     db.refresh(new_ticket)

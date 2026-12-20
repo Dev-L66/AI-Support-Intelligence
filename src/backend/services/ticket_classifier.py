@@ -2,7 +2,7 @@ from backend.config.groq_config import GROQ_MODEL, groq_client
 from backend.schemas.ticket_classifier_schema import TicketCategory, TicketAIClassificationResult,TicketPriority
 
 TICKET_CATEGORIES = [category.value for category in TicketCategory]
-TICKET_PRIORITY = [priority.value for priority in TicketPriority]
+TICKET_PRIORITIES = [priority.value for priority in TicketPriority]
 
 def classify_ticket(subject: str, description: str) -> TicketAIClassificationResult:
     SYSTEM_PROMPT = """
@@ -62,7 +62,7 @@ def classify_ticket(subject: str, description: str) -> TicketAIClassificationRes
                 },
                  "priority":{
                                  "type": "string",
-                                 "enum": TICKET_PRIORITY
+                                 "enum": TICKET_PRIORITIES
                                 }
             },
             "required": ["category","priority" ],

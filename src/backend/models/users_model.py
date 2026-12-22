@@ -19,3 +19,4 @@ class User(Base):
 
     verification_tokens = relationship("EmailVerificationToken", back_populates = "user")
     tickets = relationship("Ticket", back_populates="user")
+    agent_profile = relationship("AgentProfile", back_populates="user", uselist=False)

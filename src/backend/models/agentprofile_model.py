@@ -5,7 +5,7 @@ from sqlalchemy.orm import relationship
 class AgentProfile(Base):
     __tablename__ = "agent_profile"
     id =  Column(Integer, primary_key=True, autoincrement=True) 
-    user_id  = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id  = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True)
     is_available = Column(Boolean, default=True) 
     max_tickets = Column(Integer, default=10)
 

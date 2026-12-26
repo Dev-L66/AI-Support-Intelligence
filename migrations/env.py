@@ -3,7 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-BASE_DIR = Path(__file__).resolve().parents[1]
+BASE_DIR = Path(__file__).resolve().parents[3]
 
 
 ALEMBIC_ENV = os.getenv("ALEMBIC_ENV", "development")
@@ -31,8 +31,7 @@ from alembic import context
 from backend.models.tickets_model import Ticket
 from backend.models.users_model import User
 from backend.models.email_model import EmailVerificationToken
-
-
+from backend.models.agentprofile_model import AgentProfile, AgentSpecialization
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config

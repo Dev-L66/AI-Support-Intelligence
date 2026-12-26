@@ -26,5 +26,5 @@ class AgentSpecialization(Base):
             "agent_profile_id",
             "category",
             name="uq_agent_category"
-        )
+        ),
     )

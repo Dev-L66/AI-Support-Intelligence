@@ -7,6 +7,7 @@ class Ticket(Base):
     __tablename__ = "tickets"
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    assigned_to = Column(Integer, ForeignKey("users.id"), nullable=True)
     subject = Column(String(255), nullable=False)
     customer_email = Column(String(255), nullable=False) 
     description = Column(Text, nullable=False)
@@ -25,9 +26,9 @@ class Ticket(Base):
     CheckConstraint(
                     "priority IS NULL OR priority IN ('low', 'medium', 'high', 'urgent')",
                     name="check_ticket_priority"
-                )
+                ),
 )
 
-    user = relationship("User", back_populates="tickets")
-    
+    user = relationship("User",foreign_keys=[user_id], back_populates="tickets")
+    assigned_agent = relationship("User",foreign_keys=[assigned_to], back_populates="assigned_tickets" )
     

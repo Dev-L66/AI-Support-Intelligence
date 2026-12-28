@@ -2,8 +2,8 @@ from sqlalchemy import func
 from backend.models.tickets_model import Ticket
 from backend.models.agentprofile_model import AgentProfile, AgentSpecialization
 from sqlalchemy.orm import Session
-from fastapi import Depends
-from backend.config.database import get_db
+import random
+
 
 def get_active_workload(db: Session, agent_id: int) -> int:
     active_workload = db.query(func.count(Ticket.id)).filter(Ticket.assigned_to == agent_id, Ticket.status.in_(["open", "in_progress"])).scalar()
@@ -37,10 +37,34 @@ def select_best_agent(db:Session, eligible_agents: list):
     if not eligible_agents:
         return None
     
-    best_agent = min(eligible_agents, key=lambda agent:get_active_workload(db, agent.user_id))
+    workloads = [get_active_workload(db, agent.user_id) for agent in eligible_agents]
 
-    if best_agent is []:
-        return
+    lowest_workload = min(workloads)
 
+    tied_agents = [agent for agent in eligible_agents if get_active_workload(db, agent.user_id) == lowest_workload]
+
+    lowest_total = min(get_total_assignments(db, agent.user_id) for agent in tied_agents)
+    finalists= [agent for agent in tied_agents if get_total_assignments(db,  agent.user_id) == lowest_total]
+
+    best_agent = random.choice(finalists)
+
+    return best_agent
+
+def assign_ticket(db:Session, ticket:Ticket):
+    if not ticket.category:
+        return None
+
+    eligible_agents = get_eligible_agents(db, ticket.category)
+
+    best_agent = select_best_agent(db, eligible_agents)
+
+    if best_agent is None:
+        return None
     
+    ticket.assigned_to = best_agent.user_id
+
+    db.commit()
+    db.refresh(ticket)
+
+    return ticket
     

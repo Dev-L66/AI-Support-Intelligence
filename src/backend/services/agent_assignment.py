@@ -51,6 +51,9 @@ def select_best_agent(db:Session, eligible_agents: list):
     return best_agent
 
 def assign_ticket(db:Session, ticket:Ticket):
+    if ticket.assigned_to is not None:
+        return None
+    
     if not ticket.category:
         return None
 

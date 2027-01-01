@@ -1,6 +1,4 @@
 from unittest.mock import MagicMock, patch
-from pydantic import ValidationError
-import pytest
 from backend.services.agent_assignment import assign_ticket, select_best_agent
 from backend.models.tickets_model import Ticket
 
@@ -84,5 +82,33 @@ def test_assign_ticket_when_no_best_agent():
 
     assert result is None
     assert ticket.assigned_to is None
+    db.commit.assert_not_called()
+    
+def test_assign_ticket_already_assigned():
+    db = MagicMock()
+    
+    ticket = Ticket(
+                        subject = "Laptop issue",
+                        customer_email = "test@example.com",
+                        description = "My laptop does not start.",
+                        category = "technical_problem",
+                        assigned_to = 5
+                    )
+          
+    result = assign_ticket(db, ticket)
+    
+    assert result is None
+    assert ticket.assigned_to == 5
+    db.commit.assert_not_called()  
+
+def test_select_best_agent_with_empty_list():
+    db = MagicMock()
+
+    eligible_agents = []
+  
+    result = select_best_agent(db, eligible_agents)
+      
+    assert result is None
+    assert eligible_agents == []
     db.commit.assert_not_called()
     
